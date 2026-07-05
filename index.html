@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Derechos a la libertad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --radius: 14px;
+  }
+
+  body.light {
+    --bg: #EDE6D6;
+    --bg-2: #E4DAC4;
+    --fg: #2B2118;
+    --fg-soft: #6b5d4a;
+    --accent: #3F6C51;
+    --accent-2: #B45309;
+    --card-bg: #FFFBF2;
+    --sky-orb: #F2C14E;
+    --line: rgba(43,33,24,0.18);
+  }
+
+  body.dark {
+    --bg: #10161A;
+    --bg-2: #161E23;
+    --fg: #E9E4D6;
+    --fg-soft: #9aa39e;
+    --accent: #6FA287;
+    --accent-2: #E3B23C;
+    --card-bg: #1C262B;
+    --sky-orb: #D9D9C9;
+    --line: rgba(233,228,214,0.18);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', sans-serif;
+    transition: background 0.6s ease, color 0.6s ease;
+    padding: 24px 16px;
+  }
+
+  .wrap { width: 100%; max-width: 800px; }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent-2);
+  }
+
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 22px;
+    margin: 0;
+    letter-spacing: 1px;
+  }
+
+  .hud {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 8px;
+    font-family: 'Press Start 2P', monospace;
+    margin-bottom: 8px;
+  }
+
+  .hud-label { font-size: 10px; color: var(--fg-soft); }
+  #score-display { font-size: 16px; min-width: 60px; text-align: right; }
+
+  .game-frame {
+    border: 3px solid var(--fg);
+    border-radius: var(--radius);
+    background: var(--bg-2);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+    overflow: hidden;
+    transition: background 0.6s ease, border-color 0.6s ease;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .hint {
+    text-align: center;
+    color: var(--fg-soft);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,10,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .modal {
+    background: var(--card-bg);
+    color: var(--fg);
+    padding: 32px 30px;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+
+  .modal.hidden { display: none; }
+
+  .modal-icon { font-size: 30px; margin-bottom: 10px; }
+
+  .modal-eyebrow {
+    display: inline-block;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: var(--accent-2);
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+
+  .modal p {
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0 0 18px 0;
+  }
+
+  .modal-timer {
+    font-size: 12px;
+    color: var(--fg-soft);
+    margin-top: -6px;
+  }
+
+  .modal button, .modal a.btn {
+    display: inline-block;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent-2);
+    color: var(--bg);
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px 26px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.15s ease, opacity 0.3s ease;
+  }
+
+  .modal button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .modal button:not(:disabled):hover,
+  .modal a.btn:hover {
+    transform: translateY(-2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body class="light">
+
+  <div class="wrap">
+    <header>
+      <h1>DINO</h1>
+    </header>
+    <div class="hud">
+      <span class="hud-label">SCORE</span>
+      <span id="score-display">000</span>
+    </div>
+    <div class="game-frame">
+      <canvas id="game" width="800" height="300"></canvas>
+    </div>
+    <p class="hint">El dinosaurio juega solo. Solo observa...</p>
+  </div>
+
+  <div id="overlay-backdrop" class="overlay hidden">
+    <div id="alert-box" class="modal hidden">
+      <div class="modal-icon">⚠️</div>
+      <p id="alert-text"></p>
+      <div class="modal-timer" id="alert-timer"></div>
+    </div>
+
+    <div id="gameover-box" class="modal hidden">
+      <span class="modal-eyebrow">GAME OVER</span>
+      <p id="gameover-text"></p>
+      <button id="continue-btn" disabled></button>
+    </div>
+
+    <div id="win-box" class="modal hidden">
+      <span class="modal-eyebrow">SCORE · 100</span>
+      <p id="win-text"></p>
+      <a id="more-link" class="btn" href="https://misderechoss.my.canva.site/" target="_self" rel="noopener noreferrer">mirar más</a>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const GROUND_LEVEL = 250;
+  const DINO_W = 42, DINO_H = 46;
+  const DINO_X = 90;
+  const GRAVITY = 0.9;
+  const JUMP_FORCE = -15;
+  const TIME_TO_PEAK_FRAMES = -JUMP_FORCE / GRAVITY;
+  const SAFE_MULT = 1.25;
+  const BASE_SPEED = 6;
+  const FRAME_MS = 1000 / 60;
+
+  const scoreDisplay = document.getElementById('score-display');
+  const overlayBackdrop = document.getElementById('overlay-backdrop');
+  const alertBox = document.getElementById('alert-box');
+  const alertText = document.getElementById('alert-text');
+  const alertTimer = document.getElementById('alert-timer');
+  const gameoverBox = document.getElementById('gameover-box');
+  const gameoverText = document.getElementById('gameover-text');
+  const continueBtn = document.getElementById('continue-btn');
+  const winBox = document.getElementById('win-box');
+  const winText = document.getElementById('win-text');
+
+  const MSG_ALERT = 'Todos tenemos derecho a expresarnos, divertirnos y disfrutar estando con la ley...';
+  const MSG_GAMEOVER = '¿Y si te quitarán todos tus derechos como seria tu día con día?';
+  const MSG_WIN = 'Por eso cuida los derechos que te hacen tu mismo, así como el Derecho de Libertad e Igualdad y el Derecho de Libertad de Acción.';
+
+  let state = null;
+
+  function getCSSVar(name) {
+    return getComputedStyle(document.body).getPropertyValue(name).trim();
+  }
+
+  function freshState(phase) {
+    return {
+      phase: phase,
+      running: true,
+      paused: false,
+      score: 0,
+      scoreAcc: 0,
+      dinoY: GROUND_LEVEL - DINO_H,
+      dinoVY: 0,
+      jumping: false,
+      obstacles: [],
+      spawnTimer: 700,
+      sabotageArmed: false,
+      sabotageDone: false,
+      spawningEnabled: true,
+      lastTime: performance.now(),
+      decor: makeDecor(phase)
+    };
+  }
+
+  function makeDecor(phase) {
+    const items = [];
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      items.push({
+        x: Math.random() * W,
+        y: 20 + Math.random() * 70,
+        r: phase === 2 ? (1 + Math.random() * 1.5) : (10 + Math.random() * 14),
+        speed: 0.15 + Math.random() * 0.25
+      });
+    }
+    return items;
+  }
+
+  function startPhase(phase) {
+    state = freshState(phase);
+    requestAnimationFrame(loop);
+  }
+
+  function loop(now) {
+    if (!state.running) return;
+    const dt = Math.min(now - state.lastTime, 50);
+    state.lastTime = now;
+    if (!state.paused) update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function currentSpeed() {
+    return BASE_SPEED + Math.min(state.score, 80) * 0.03;
+  }
+
+  function update(dt) {
+    const dtFactor = dt / FRAME_MS;
+
+    // --- score (real-time based, independent of physics) ---
+    state.scoreAcc += dt;
+    while (state.scoreAcc >= 100) {
+      state.scoreAcc -= 100;
+      if (state.phase === 2 && state.score >= 100) break;
+      state.score += 1;
+      if (state.phase === 2 && state.score >= 100) {
+        state.score = 100;
+        scoreDisplay.textContent = '100';
+        startEndSequence();
+        return;
+      }
+    }
+    scoreDisplay.textContent = String(state.score).padStart(3, '0');
+
+    // --- dino physics ---
+    state.dinoVY += GRAVITY * dtFactor;
+    state.dinoY += state.dinoVY * dtFactor;
+    if (state.dinoY > GROUND_LEVEL - DINO_H) {
+      state.dinoY = GROUND_LEVEL - DINO_H;
+      state.dinoVY = 0;
+      state.jumping = false;
+    }
+
+    // --- decor drift ---
+    for (const d of state.decor) {
+      d.x -= d.speed * dtFactor;
+      if (d.x < -20) d.x = W + 20;
+    }
+
+    // --- final wall / comic reveal sequence ---
+    if (state.endSequence) {
+      updateEndSequence(dt);
+      return;
+    }
+
+    // --- spawn control ---
+    if (state.phase === 2 && state.score >= 80) {
+      state.spawningEnabled = false;
+    }
+    if (state.spawningEnabled) {
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        spawnObstacle();
+        state.spawnTimer = 900 + Math.random() * 600;
+      }
+    }
+
+    // --- arm the "planted" failure for phase 1 only ---
+    if (state.phase === 1 && !state.sabotageArmed && state.score >= 20) {
+      state.sabotageArmed = true;
+    }
+
+    // --- move obstacles ---
+    const speed = currentSpeed();
+    for (const obs of state.obstacles) {
+      obs.x -= speed * dtFactor;
+    }
+    state.obstacles = state.obstacles.filter(o => o.x + o.w > -20);
+
+    autoPlay(speed);
+    checkCollision();
+  }
+
+  // ---------- final sequence: la pared y el otro lado ----------
+
+  function startEndSequence() {
+    if (state.endSequence) return;
+    state.obstacles = [];
+    state.spawningEnabled = false;
+    state.endSequence = { stage: 'approach', wallX: W + 60, timer: 0 };
+  }
+
+  function updateEndSequence(dt) {
+    const es = state.endSequence;
+    const dtFactor = dt / FRAME_MS;
+
+    if (es.stage === 'approach') {
+      es.wallX -= (currentSpeed() * 2.4) * dtFactor;
+      const dinoRight = DINO_X + DINO_W;
+      const gap = 26;
+      if (es.wallX <= dinoRight + gap) {
+        es.wallX = dinoRight + gap;
+        es.stage = 'flash';
+        es.timer = 0;
+      }
+    } else if (es.stage === 'flash') {
+      es.timer += dt;
+      if (es.timer >= 350) {
+        es.stage = 'reveal';
+        es.timer = 0;
+        document.body.classList.remove('dark');
+        document.body.classList.add('light');
+      }
+    } else if (es.stage === 'reveal') {
+      es.timer += dt;
+      if (es.timer >= 1500) {
+        es.stage = 'done';
+        triggerWin();
+      }
+    }
+  }
+
+  function drawWall(x) {
+    const wallW = 46;
+    const topY = 0;
+    const h = GROUND_LEVEL - topY;
+    ctx.save();
+    ctx.fillStyle = '#3a2f28';
+    ctx.strokeStyle = '#0a0a0a';
+    ctx.lineWidth = 4;
+    ctx.fillRect(x, topY, wallW, h);
+    ctx.strokeRect(x, topY, wallW, h);
+
+    ctx.lineWidth = 2;
+    const rows = 8;
+    for (let r = 0; r <= rows; r++) {
+      const ry = topY + (h / rows) * r;
+      ctx.beginPath();
+      ctx.moveTo(x, ry);
+      ctx.lineTo(x + wallW, ry);
+      ctx.stroke();
+    }
+    for (let r = 0; r < rows; r++) {
+      const offset = (r % 2 === 0) ? 0 : wallW / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + offset, topY + (h / rows) * r);
+      ctx.lineTo(x + offset, topY + (h / rows) * (r + 1));
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = getCSSVar('--accent-2');
+    ctx.fillRect(x, topY, wallW, 6);
+    ctx.restore();
+  }
+
+  function drawTree(x, groundY, size) {
+    ctx.save();
+    ctx.fillStyle = '#8B5A2B';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.fillRect(x - 6, groundY - size, 12, size);
+    ctx.strokeRect(x - 6, groundY - size, 12, size);
+
+    ctx.fillStyle = '#2FAE55';
+    const cy = groundY - size - 14;
+    [[-14, 0], [14, 0], [0, -14], [0, 6]].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.arc(x + dx, cy + dy, 18, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.beginPath();
+    ctx.arc(x, cy, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFlower(x, groundY, color) {
+    ctx.save();
+    ctx.strokeStyle = '#1a7a33';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, groundY);
+    ctx.lineTo(x, groundY - 16);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1.5;
+    for (let p = 0; p < 5; p++) {
+      const ang = (Math.PI * 2 / 5) * p;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(ang) * 5, groundY - 16 + Math.sin(ang) * 5, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#FFD93B';
+    ctx.beginPath();
+    ctx.arc(x, groundY - 16, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHalftone() {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    const step = 9;
+    for (let y = 0; y < H; y += step) {
+      for (let x = 0; x < W; x += step) {
+        const r = ((x + y) % (step * 2) === 0) ? 1.3 : 0.7;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function renderComicReveal() {
+    const es = state.endSequence;
+    ctx.clearRect(0, 0, W, H);
+
+    // cielo vibrante
+    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_LEVEL);
+    grad.addColorStop(0, '#FFD93B');
+    grad.addColorStop(1, '#FF8C42');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, GROUND_LEVEL);
+
+    // rayos estilo cómic
+    ctx.save();
+    ctx.translate(W * 0.5, GROUND_LEVEL * 0.32);
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = 3;
+    const rays = 16;
+    for (let i = 0; i < rays; i++) {
+      const ang = (Math.PI * 2 / rays) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ang) * 380, Math.sin(ang) * 380);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // sol
+    ctx.save();
+    ctx.fillStyle = '#FFF3B0';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, GROUND_LEVEL * 0.32, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // suelo
+    ctx.fillStyle = '#4CD26B';
+    ctx.fillRect(0, GROUND_LEVEL, W, H - GROUND_LEVEL);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_LEVEL);
+    ctx.lineTo(W, GROUND_LEVEL);
+    ctx.stroke();
+
+    // árboles
+    [70, 220, 430, 620, 740].forEach((tx, i) => drawTree(tx, GROUND_LEVEL, 30 + (i % 2) * 10));
+
+    // flores
+    const colors = ['#E63946', '#F4C430', '#1B9AAA', '#EF476F'];
+    [40, 120, 180, 270, 340, 400, 470, 540, 600, 670, 730, 780].forEach((fx, i) =>
+      drawFlower(fx, GROUND_LEVEL, colors[i % colors.length])
+    );
+
+    // textura de tramas (halftone) estilo cómic
+    drawHalftone();
+
+    // desvanecido de la transición
+    const fade = Math.max(0, 1 - (es.timer / 450));
+    if (fade > 0) {
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  function spawnObstacle() {
+    const h = 28 + Math.random() * 22;
+    const w = 16 + Math.random() * 12;
+    let sabotage = false;
+    if (state.phase === 1 && state.sabotageArmed && !state.sabotageDone) {
+      sabotage = true;
+      state.sabotageDone = true;
+    }
+    state.obstacles.push({ x: W + 10, w, h, sabotage });
+  }
+
+  function doJump() {
+    state.dinoVY = JUMP_FORCE;
+    state.jumping = true;
+  }
+
+  function autoPlay(speed) {
+    if (state.jumping) return;
+    const dinoRight = DINO_X + DINO_W;
+    let nearest = null;
+    for (const obs of state.obstacles) {
+      if (obs.x + obs.w > dinoRight) {
+        if (!nearest || obs.x < nearest.x) nearest = obs;
+      }
+    }
+    if (!nearest) return;
+
+    const distance = nearest.x - dinoRight;
+    const jumpThreshold = speed * TIME_TO_PEAK_FRAMES * SAFE_MULT;
+
+    if (distance <= jumpThreshold) {
+      if (nearest.sabotage) return; // fallo intencional: no salta
+      doJump();
+    }
+  }
+
+  function checkCollision() {
+    const dino = { x: DINO_X + 6, y: state.dinoY + 4, w: DINO_W - 12, h: DINO_H - 6 };
+    for (const obs of state.obstacles) {
+      const obsRect = { x: obs.x, y: GROUND_LEVEL - obs.h, w: obs.w, h: obs.h };
+      if (dino.x < obsRect.x + obsRect.w && dino.x + dino.w > obsRect.x &&
+          dino.y < obsRect.y + obsRect.h && dino.y + dino.h > obsRect.y) {
+        handleCollision();
+        return;
+      }
+    }
+  }
+
+  function handleCollision() {
+    state.paused = true;
+    state.running = false;
+    if (state.phase === 1) {
+      showAlertOverlay();
+    }
+  }
+
+  // ---------- overlays ----------
+
+  function showAlertOverlay() {
+    overlayBackdrop.classList.remove('hidden');
+    alertBox.classList.remove('hidden');
+    alertText.textContent = MSG_ALERT;
+
+    let remaining = 10;
+    alertTimer.textContent = 'Cerrando en ' + remaining + 's...';
+    const t = setInterval(() => {
+      remaining--;
+      if (remaining > 0) {
+        alertTimer.textContent = 'Cerrando en ' + remaining + 's...';
+      } else {
+        clearInterval(t);
+        alertBox.classList.add('hidden');
+        showGameOverOverlay();
+      }
+    }, 1000);
+  }
+
+  function showGameOverOverlay() {
+    gameoverBox.classList.remove('hidden');
+    gameoverText.textContent = MSG_GAMEOVER;
+
+    let remaining = 10;
+    continueBtn.disabled = true;
+    continueBtn.textContent = 'Espera (' + remaining + 's)';
+    const t = setInterval(() => {
+      remaining--;
+      if (remaining > 0) {
+        continueBtn.textContent = 'Espera (' + remaining + 's)';
+      } else {
+        clearInterval(t);
+        continueBtn.disabled = false;
+        continueBtn.textContent = 'Continuar';
+      }
+    }, 1000);
+  }
+
+  continueBtn.addEventListener('click', () => {
+    if (continueBtn.disabled) return;
+    overlayBackdrop.classList.add('hidden');
+    gameoverBox.classList.add('hidden');
+    document.body.classList.remove('light');
+    document.body.classList.add('dark');
+    startPhase(2);
+  });
+
+  function triggerWin() {
+    state.paused = true;
+    state.running = false;
+    overlayBackdrop.classList.remove('hidden');
+    winBox.classList.remove('hidden');
+    winText.textContent = MSG_WIN;
+  }
+
+  // ---------- render ----------
+
+  function render() {
+    if (state.endSequence && state.endSequence.stage === 'reveal') {
+      renderComicReveal();
+      return;
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    const fg = getCSSVar('--fg');
+    const accent = getCSSVar('--accent');
+    const orb = getCSSVar('--sky-orb');
+
+    // sun / moon
+    ctx.save();
+    ctx.globalAlpha = state.phase === 2 ? 0.85 : 0.9;
+    ctx.fillStyle = orb;
+    ctx.beginPath();
+    ctx.arc(W - 70, 55, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // decor (clouds or stars)
+    ctx.fillStyle = fg;
+    ctx.globalAlpha = state.phase === 2 ? 0.8 : 0.25;
+    for (const d of state.decor) {
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ground line
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_LEVEL);
+    ctx.lineTo(W, GROUND_LEVEL);
+    ctx.stroke();
+
+    // dino
+    ctx.fillStyle = fg;
+    ctx.fillRect(DINO_X, state.dinoY, DINO_W, DINO_H - 10);
+    ctx.fillRect(DINO_X + DINO_W - 14, state.dinoY - 10, 18, 16); // cabeza
+    ctx.fillRect(DINO_X - 6, state.dinoY + 6, 8, 6); // cola
+
+    // patas (animación simple)
+    if (!state.jumping) {
+      const legPhase = Math.floor(performance.now() / 110) % 2;
+      if (legPhase === 0) {
+        ctx.fillRect(DINO_X + 4, state.dinoY + DINO_H - 10, 8, 10);
+      } else {
+        ctx.fillRect(DINO_X + DINO_W - 16, state.dinoY + DINO_H - 10, 8, 10);
+      }
+    } else {
+      ctx.fillRect(DINO_X + 6, state.dinoY + DINO_H - 10, 8, 8);
+      ctx.fillRect(DINO_X + DINO_W - 18, state.dinoY + DINO_H - 10, 8, 8);
+    }
+
+    // ojo
+    ctx.fillStyle = getCSSVar('--bg');
+    ctx.fillRect(DINO_X + DINO_W - 6, state.dinoY - 5, 4, 4);
+
+    // obstáculos
+    ctx.fillStyle = accent;
+    for (const obs of state.obstacles) {
+      ctx.fillRect(obs.x, GROUND_LEVEL - obs.h, obs.w, obs.h);
+      if (obs.w > 20) {
+        ctx.fillRect(obs.x + obs.w * 0.35, GROUND_LEVEL - obs.h - 8, obs.w * 0.3, 8);
+      }
+    }
+
+    // pared final (se acerca casi hasta chocar, luego destello blanco)
+    if (state.endSequence) {
+      drawWall(state.endSequence.wallX);
+      if (state.endSequence.stage === 'flash') {
+        const a = Math.min(state.endSequence.timer / 350, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+  }
+
+  // ---------- init ----------
+  startPhase(1);
+})();
+</script>
+</body>
+</html>
